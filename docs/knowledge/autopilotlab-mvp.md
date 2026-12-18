@@ -22,16 +22,23 @@ Cada passo roda isolado; falha marca o passo como `failed` e os seguintes como `
 - `.gitignore` cobre `.env`, bancos/estado local (`workflow-graph/`, `*.db`).
 - Teste automatizado (`tests/test_security.py`) falha se padrões de segredo/caminho pessoal aparecerem nos arquivos publicados.
 
+### 5. Escada desktop UIA -> fallback PyAutoGUI
+`DesktopRouter` tenta `UiaDesktopAdapter` (`pywinauto`, backend `uia`, import lazy/Windows-only) e só cai para `PyAutoGuiDesktopAdapter` (cego, `FAILSAFE=True` e `PAUSE=0.5` reaplicados a cada carga) quando `allow_fallback` permite, registrando o fallback. `DesktopAdapter` mantém o contrato comum (`open_app`, `focus`, `type_text`, `click`, `read_text`, `list_controls`, `notify`) e o schema expõe `desktop_action` allowlisted.
+
+### 6. LLM opcional e planos offline
+`AutoPilotService.plan` captura `PlannerUnavailableError` e, com `AUTOPILOT_LLM_OPTIONAL=true`, usa `plan_from_instruction` para cenários didáticos conhecidos (TXT/Excel/PDF -> Web e demo de treinamento). Qualquer outra instrução continua exigindo Ollama/LLM ou `--plan-file`.
+
 ## Checklist dos 4 Engineering Pillars
 
-- [x] Security: segredos via env, inputs validados, sem caminho absoluto, anti-SSRF, PDF read-only, logs/erros sanitizados, `pyautogui.FAILSAFE=True`.
-- [x] Arquitetura: separacao config/schemas/planner/executor/service/tools, DI, registry por extensao, sem acoplamento ao Excel.
+- [x] Security: segredos via env, inputs validados, sem caminho absoluto, anti-SSRF, PDF read-only, logs/erros sanitizados, `pyautogui.FAILSAFE=True` e `PAUSE=0.5` no fallback.
+- [x] Arquitetura: separacao config/schemas/planner/offline_planner/executor/service/tools, DI, registry por extensao, escada desktop por contrato, sem acoplamento ao Excel.
 - [x] Qualidade: testes unitarios + integracao + API/CLI + seguranca; `pytest` verde; `compileall` limpo.
-- [x] DevOps: CI GitHub Actions, `.env.example`, `.gitignore`, logs JSON, `/health`, comando unico `autopilotlab`.
+- [x] DevOps: CI GitHub Actions, `.env.example`, `.gitignore`, logs JSON, `/health`, comando unico `autopilotlab` (incluindo `agent` / `@diretorio`).
 
 ## Como reutilizar
 
 1. Copiar `schemas.py` + `paths.py` + `logging_config.py` como base de seguranca.
 2. Implementar novos formatos estendendo `DocumentAdapter` e registrando no `DocumentRegistry`.
-3. Manter acoes allowlisted em `ActionType` e validar no schema antes de executar.
-4. Reutilizar o padrao de teste com fakes (`FakeWebTool`, `FakeDesktopTool`, `FakePlanner`).
+3. Reutilizar `DesktopAdapter`/`DesktopRouter` para novas automações desktop com fallback seguro.
+4. Manter acoes allowlisted em `ActionType`/`DesktopAction` e validar no schema antes de executar.
+5. Reutilizar o padrao de teste com fakes (`FakeWebTool`, `FakeDesktopTool`, `FakePlanner`).

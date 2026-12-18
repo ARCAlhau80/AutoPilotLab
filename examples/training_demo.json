@@ -1,0 +1,96 @@
+{
+  "goal": "Demo comparativa: Excel/TXT -> Web -> Excel/MD -> Notepad (UIA) -> alerta PyAutoGUI",
+  "steps": [
+    {
+      "id": "read_txt",
+      "action": "doc_read",
+      "path": "data/notas.txt"
+    },
+    {
+      "id": "fetch_txt",
+      "action": "web_extract",
+      "url": "{{read_txt.targets}}",
+      "extract": "title"
+    },
+    {
+      "id": "write_md",
+      "action": "doc_write",
+      "path": "demo_output/resumo.md",
+      "mode": "overwrite",
+      "value": "{{fetch_txt.results}}"
+    },
+    {
+      "id": "read_xlsx",
+      "action": "doc_read",
+      "path": "data/links.xlsx",
+      "sheet": "Links",
+      "column": "A",
+      "start_row": 2
+    },
+    {
+      "id": "fetch_xlsx",
+      "action": "web_extract",
+      "url": "{{read_xlsx.targets}}",
+      "extract": "title"
+    },
+    {
+      "id": "create_xlsx",
+      "action": "doc_write",
+      "path": "demo_output/links_resultado.xlsx",
+      "mode": "overwrite",
+      "sheet": "Links",
+      "value": [["URLs", "Titulo"]]
+    },
+    {
+      "id": "fill_urls",
+      "action": "doc_write",
+      "path": "demo_output/links_resultado.xlsx",
+      "mode": "column_update",
+      "sheet": "Links",
+      "column": "A",
+      "start_row": 2,
+      "value": "{{read_xlsx.values}}"
+    },
+    {
+      "id": "fill_titles",
+      "action": "doc_write",
+      "path": "demo_output/links_resultado.xlsx",
+      "mode": "column_update",
+      "sheet": "Links",
+      "column": "B",
+      "start_row": 2,
+      "value": "{{fetch_xlsx.values}}"
+    },
+    {
+      "id": "open_notepad",
+      "action": "desktop_action",
+      "desktop_action": "open_app",
+      "value": "notepad.exe",
+      "path": "demo_output/resumo.md",
+      "window_title": ".*(Notepad|Bloco de Notas).*",
+      "allow_fallback": true
+    },
+    {
+      "id": "read_notepad",
+      "action": "desktop_action",
+      "desktop_action": "read_control",
+      "window_title": ".*(Notepad|Bloco de Notas).*",
+      "allow_fallback": true
+    },
+    {
+      "id": "type_notepad",
+      "action": "desktop_action",
+      "desktop_action": "type_text",
+      "window_title": ".*(Notepad|Bloco de Notas).*",
+      "value": "\n\n[AutoPilotLab] Digitado via UIA",
+      "allow_fallback": true
+    },
+    {
+      "id": "notify_done",
+      "action": "desktop_action",
+      "desktop_action": "notify",
+      "value": "Automacao concluida! UIA leu {{read_notepad.chars}} caracteres do Notepad.",
+      "allow_fallback": true
+    }
+  ]
+}

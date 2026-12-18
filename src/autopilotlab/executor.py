@@ -13,6 +13,7 @@ from .logging_config import configure_logging, get_logger
 from .paths import resolve_workspace_path, safe_error_message
 from .schemas import (
     ActionType,
+    DesktopAction,
     DocWriteMode,
     ExecutionReport,
     ExtractField,
@@ -58,7 +59,10 @@ class Executor:
             timeout_ms=settings.web_timeout_ms,
             allow_private_urls=settings.allow_private_urls,
         )
-        self.desktop_tool = desktop_tool or DesktopTool(default_pause=settings.desktop_pause)
+        self.desktop_tool = desktop_tool or DesktopTool(
+            default_pause=settings.desktop_pause,
+            allow_fallback=settings.desktop_allow_fallback,
+        )
         self.dry_run = dry_run
         self.logger = get_logger("autopilotlab.executor")
 
@@ -223,6 +227,29 @@ class Executor:
                 "chars": len(str(step.value if step.value is not None else step.message or "AutoPilotLab")),
                 "pause": step.pause if step.pause is not None else self.settings.desktop_pause,
             }
+        if step.action == ActionType.DESKTOP_ACTION:
+            payload = {
+                "dry_run": True,
+                "action": step.action.value,
+                "desktop_action": (step.desktop_action or DesktopAction.NOTIFY).value,
+                "allow_fallback": (
+                    self.settings.desktop_allow_fallback
+                    if step.allow_fallback is None
+                    else bool(step.allow_fallback)
+                ),
+            }
+            if step.window_title:
+                payload["window_title"] = step.window_title
+            if step.control_name:
+                payload["control_name"] = step.control_name
+            if step.automation_id:
+                payload["automation_id"] = step.automation_id
+            if step.value is not None:
+                payload["has_value"] = True
+            if step.path:
+                resolved = resolve_workspace_path(self.workspace, step.path, must_exist=False)
+                payload["path"] = resolved.relative_to(self.workspace).as_posix()
+            return payload
         raise ExecutorError("Acao nao suportada.")
 
     def _execute_step(self, step: PlanStep, context: dict[str, Any]) -> Any:
@@ -236,6 +263,8 @@ class Executor:
             return self._execute_desktop(step, context)
         if step.action == ActionType.DESKTOP_COPY_PASTE_DEMO:
             return self._execute_copy_paste(step, context)
+        if step.action == ActionType.DESKTOP_ACTION:
+            return self._execute_desktop_action(step, context)
         raise ExecutorError("Acao nao suportada.")
 
     def _execute_doc_read(self, step: PlanStep) -> dict[str, Any]:
@@ -319,6 +348,42 @@ class Executor:
             text = str(text)
         pause = step.pause if step.pause is not None else self.settings.desktop_pause
         return self.desktop_tool.copy_paste_demo(text=text, pause=pause)
+
+    @staticmethod
+    def _binding_to_text(value: Any) -> Any:
+        if value is None or isinstance(value, str):
+            return value
+        if isinstance(value, (dict, list)):
+            return json.dumps(value, ensure_ascii=False, default=str)
+        return str(value)
+
+    def _execute_desktop_action(self, step: PlanStep, context: dict[str, Any]) -> dict[str, Any]:
+        subaction = (step.desktop_action or DesktopAction.NOTIFY).value
+        resolved: Path | None = None
+        display_path: str | None = None
+        if step.path:
+            must_exist = step.desktop_action == DesktopAction.OPEN_APP
+            resolved = resolve_workspace_path(self.workspace, step.path, must_exist=must_exist)
+            display_path = resolved.relative_to(self.workspace).as_posix()
+
+        raw_value: Any = step.value
+        if raw_value is None and step.desktop_action == DesktopAction.NOTIFY and step.message:
+            raw_value = step.message
+        value = self._resolve_bindings(raw_value, context) if raw_value is not None else None
+        value = self._binding_to_text(value)
+
+        return self.desktop_tool.desktop_action(
+            subaction,
+            window_title=step.window_title,
+            control_name=step.control_name,
+            automation_id=step.automation_id,
+            value=value,
+            path=resolved,
+            display_path=display_path,
+            allow_fallback=step.allow_fallback,
+            pause=step.pause,
+            clear=bool(step.clear),
+        )
 
     def _resolve_bindings(self, value: Any, context: dict[str, Any]) -> Any:
         if isinstance(value, str):

@@ -22,6 +22,10 @@ class PlannerConfigError(PlannerError):
     """Configuracao de LLM ausente ou invalida."""
 
 
+class PlannerUnavailableError(PlannerError):
+    """LLM local (ex.: Ollama) ou remoto indisponivel no momento."""
+
+
 class PlanValidationError(PlannerError):
     """Saida do LLM nao corresponde ao schema Plan."""
 
@@ -48,8 +52,12 @@ def build_system_prompt() -> str:
         "   PDF e somente leitura: se pedirem saida em PDF, grave em .md/.txt/.csv/.json/.xlsx.\n"
         "5. desktop_notify_or_open: path e/ou message.\n"
         "6. desktop_copy_paste_demo: value (texto) e pause opcional.\n"
-        "7. Nunca inclua senhas, tokens, chaves de API ou credenciais nos parametros.\n"
-        "8. Responda SOMENTE com o objeto JSON, sem markdown."
+        "7. desktop_action: desktop_action = open_app|click_control|type_text|read_control|notify.\n"
+        "   Campos: window_title (regex do titulo), control_name ou automation_id, value, path (opcional em open_app), allow_fallback (bool), pause.\n"
+        "   Ex.: {\"action\": \"desktop_action\", \"desktop_action\": \"notify\", \"value\": \"Automacao concluida!\"}.\n"
+        "   O DesktopRouter tenta UIA (pywinauto) primeiro e, se allow_fallback=true, cai para PyAutoGUI.\n"
+        "8. Nunca inclua senhas, tokens, chaves de API ou credenciais nos parametros.\n"
+        "9. Responda SOMENTE com o objeto JSON, sem markdown."
     )
 
 
@@ -103,13 +111,13 @@ class OpenAICompatibleClient:
                 response.raise_for_status()
                 data = response.json()
         except httpx.TimeoutException as exc:
-            raise PlannerError("Tempo esgotado ao contatar o provedor LLM.") from exc
+            raise PlannerUnavailableError("Tempo esgotado ao contatar o provedor LLM.") from exc
         except httpx.HTTPStatusError as exc:
-            raise PlannerError(
+            raise PlannerUnavailableError(
                 f"Provedor LLM respondeu com status {exc.response.status_code}."
             ) from exc
         except (httpx.HTTPError, ValueError) as exc:
-            raise PlannerError("Nao foi possivel contatar o provedor LLM configurado.") from exc
+            raise PlannerUnavailableError("Nao foi possivel contatar o provedor LLM configurado.") from exc
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:

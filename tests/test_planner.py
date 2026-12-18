@@ -3,15 +3,20 @@ from __future__ import annotations
 import pytest
 
 from src.autopilotlab.config import Settings
+from src.autopilotlab.offline_planner import build_training_demo_plan, plan_from_instruction
 from src.autopilotlab.planner import (
     LLMPlanner,
     OpenAICompatibleClient,
     PlannerConfigError,
     PlannerError,
+    PlannerUnavailableError,
     PlanValidationError,
     extract_json_object,
 )
+from src.autopilotlab.service import AutoPilotService
 from src.autopilotlab.tools.docs import extract_targets_from_value
+
+from conftest import FakePlanner
 
 
 class FakeClient:
@@ -92,3 +97,64 @@ def test_extract_targets_from_value_normalizes_domains() -> None:
     targets = extract_targets_from_value("Veja example.com e https://python.org/docs, tambem arquivo.pdf e a@b.com")
     assert targets == ["https://python.org/docs", "https://example.com"]
     assert extract_targets_from_value(["a.com", "https://a.com"]) == ["https://a.com"]
+
+
+def test_plan_from_instruction_recognizes_didactic_scenarios() -> None:
+    txt = plan_from_instruction("Leia data/notas.txt, visite os links na web e salve um resumo em markdown")
+    assert txt is not None
+    assert [step.id for step in txt.steps] == ["read_links", "fetch_titles", "write_resumo"]
+    assert txt.steps[-1].path == "data/resumo.md"
+
+    excel = plan_from_instruction("Leia a planilha Excel data/links.xlsx e pesquise os títulos na web")
+    assert excel is not None
+    assert [step.id for step in excel.steps] == ["read_links", "fetch_titles", "write_titles"]
+    assert excel.steps[-1].path == "data/links.xlsx"
+
+    pdf = plan_from_instruction("Extraia os domínios do PDF e consulte os sites; exporte em CSV")
+    assert pdf is not None
+    assert [step.id for step in pdf.steps] == ["read_domains", "fetch_titles", "write_csv"]
+    assert pdf.steps[-1].path == "data/resultado.csv"
+
+    demo = plan_from_instruction("Quero uma demo de treinamento usando o Notepad")
+    assert demo is not None
+    assert demo.model_dump(mode="json") == build_training_demo_plan().model_dump(mode="json")
+
+    assert plan_from_instruction("") is None
+    assert plan_from_instruction("   ") is None
+    assert plan_from_instruction("gere um relatorio executivo estrategico") is None
+
+
+def test_service_plan_falls_back_to_offline_when_llm_unavailable(tmp_path) -> None:
+    settings = Settings(workspace_dir=tmp_path, llm_optional=True)
+    planner = FakePlanner(PlannerUnavailableError("ollama fora do ar"))
+    service = AutoPilotService(settings, planner=planner)  # type: ignore[arg-type]
+    plan = service.plan("Leia data/notas.txt, visite os links na web e salve um resumo em markdown")
+    assert plan.steps[0].path == "data/notas.txt"
+    assert plan.steps[-1].path == "data/resumo.md"
+    assert planner.instructions == ["Leia data/notas.txt, visite os links na web e salve um resumo em markdown"]
+
+
+def test_service_plan_unknown_instruction_still_requires_llm(tmp_path) -> None:
+    settings = Settings(workspace_dir=tmp_path, llm_optional=True)
+    planner = FakePlanner(PlannerUnavailableError("ollama fora do ar"))
+    service = AutoPilotService(settings, planner=planner)  # type: ignore[arg-type]
+    with pytest.raises(PlannerUnavailableError, match="--plan-file"):
+        service.plan("gere um resumo executivo estrategico do mercado")
+
+
+def test_service_plan_respects_llm_optional_false(tmp_path) -> None:
+    settings = Settings(workspace_dir=tmp_path, llm_optional=False)
+    planner = FakePlanner(PlannerUnavailableError("sem LLM"))
+    service = AutoPilotService(settings, planner=planner)  # type: ignore[arg-type]
+    with pytest.raises(PlannerUnavailableError):
+        service.plan("Leia data/notas.txt, visite os links na web e salve um resumo em markdown")
+
+
+def test_service_plan_returns_llm_plan_when_available(tmp_path) -> None:
+    settings = Settings(workspace_dir=tmp_path)
+    expected = build_training_demo_plan()
+    planner = FakePlanner(expected)
+    service = AutoPilotService(settings, planner=planner)  # type: ignore[arg-type]
+    plan = service.plan("qualquer instrucao")
+    assert plan.model_dump(mode="json") == expected.model_dump(mode="json")
+    assert planner.instructions == ["qualquer instrucao"]

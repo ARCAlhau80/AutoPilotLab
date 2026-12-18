@@ -90,9 +90,11 @@ class Settings:
     headless: bool = False
     web_timeout_ms: int = 15000
     desktop_pause: float = 0.2
+    desktop_allow_fallback: bool = True
     allow_private_urls: bool = False
     max_read_chars: int = 20000
     log_level: str = "INFO"
+    llm_optional: bool = True
 
     @classmethod
     def from_env(cls, workspace_dir: str | Path | None = None, *, load_env_file: bool = True) -> "Settings":
@@ -134,7 +136,9 @@ class Settings:
             headless=_env_bool("AUTOPILOT_HEADLESS", False),
             web_timeout_ms=_env_int("AUTOPILOT_WEB_TIMEOUT_MS", 15000, minimum=500, maximum=120000),
             desktop_pause=_env_float("AUTOPILOT_DESKTOP_PAUSE", 0.2, minimum=0.0, maximum=5.0),
+            desktop_allow_fallback=_env_bool("AUTOPILOT_DESKTOP_ALLOW_FALLBACK", True),
             allow_private_urls=_env_bool("AUTOPILOT_ALLOW_PRIVATE_URLS", False),
             max_read_chars=_env_int("AUTOPILOT_MAX_READ_CHARS", 20000, minimum=100, maximum=500000),
             log_level=(os.environ.get("AUTOPILOT_LOG_LEVEL") or "INFO").strip().upper(),
+            llm_optional=_env_bool("AUTOPILOT_LLM_OPTIONAL", True),
         )

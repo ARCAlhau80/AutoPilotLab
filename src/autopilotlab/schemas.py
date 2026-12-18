@@ -16,6 +16,15 @@ class ActionType(str, Enum):
     DOC_WRITE = "doc_write"
     DESKTOP_NOTIFY_OR_OPEN = "desktop_notify_or_open"
     DESKTOP_COPY_PASTE_DEMO = "desktop_copy_paste_demo"
+    DESKTOP_ACTION = "desktop_action"
+
+
+class DesktopAction(str, Enum):
+    OPEN_APP = "open_app"
+    CLICK_CONTROL = "click_control"
+    TYPE_TEXT = "type_text"
+    READ_CONTROL = "read_control"
+    NOTIFY = "notify"
 
 
 class DocWriteMode(str, Enum):
@@ -72,6 +81,12 @@ class PlanStep(BaseModel):
     message: str | None = Field(default=None, max_length=1000)
     pause: float | None = Field(default=None, ge=0, le=5)
     timeout_ms: int | None = Field(default=None, ge=100, le=120000)
+    desktop_action: DesktopAction | None = None
+    window_title: str | None = Field(default=None, max_length=300)
+    control_name: str | None = Field(default=None, max_length=200)
+    automation_id: str | None = Field(default=None, max_length=200)
+    allow_fallback: bool | None = None
+    clear: bool | None = None
 
     @field_validator("path")
     @classmethod
@@ -90,6 +105,20 @@ class PlanStep(BaseModel):
         except re.error as exc:
             raise ValueError(f"pattern regex invalido: {exc}") from exc
         return value
+
+    @field_validator("window_title")
+    @classmethod
+    def _window_title_validator(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("window_title nao pode ser vazio")
+        try:
+            re.compile(cleaned)
+        except re.error as exc:
+            raise ValueError(f"window_title regex invalido: {exc}") from exc
+        return cleaned
 
     @field_validator("url")
     @classmethod
@@ -131,6 +160,30 @@ class PlanStep(BaseModel):
         elif self.action == ActionType.DESKTOP_NOTIFY_OR_OPEN:
             if not self.path and not self.message:
                 raise ValueError("desktop_notify_or_open exige path ou message")
+        elif self.action == ActionType.DESKTOP_ACTION:
+            if self.desktop_action is None:
+                raise ValueError(
+                    "desktop_action exige desktop_action = open_app|click_control|type_text|read_control|notify"
+                )
+            if self.desktop_action == DesktopAction.OPEN_APP:
+                if not self.value and not self.window_title:
+                    raise ValueError("desktop_action open_app exige value com o aplicativo")
+            elif self.desktop_action == DesktopAction.CLICK_CONTROL:
+                if not self.window_title:
+                    raise ValueError("desktop_action click_control exige window_title")
+                if not self.control_name and not self.automation_id:
+                    raise ValueError("desktop_action click_control exige control_name ou automation_id")
+            elif self.desktop_action == DesktopAction.TYPE_TEXT:
+                if not self.window_title:
+                    raise ValueError("desktop_action type_text exige window_title")
+                if self.value is None:
+                    raise ValueError("desktop_action type_text exige value")
+            elif self.desktop_action == DesktopAction.READ_CONTROL:
+                if not self.window_title:
+                    raise ValueError("desktop_action read_control exige window_title")
+            elif self.desktop_action == DesktopAction.NOTIFY:
+                if self.value is None and not self.message:
+                    raise ValueError("desktop_action notify exige value ou message")
         return self
 
 

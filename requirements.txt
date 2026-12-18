@@ -11,6 +11,7 @@ pypdf==7.4.1
 # Automacao web/desktop (importadas sob demanda)
 playwright==1.58.0
 pyautogui==0.9.54
+pywinauto==0.6.9
 
 # Testes
 pytest==8.3.5

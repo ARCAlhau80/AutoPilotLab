@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .schemas import ExecutionReport, Plan, StepStatus
+from .schemas import ActionType, ExecutionReport, Plan, StepStatus
 
 _ICONS = {
     StepStatus.SUCCESS: "OK",
@@ -15,9 +15,17 @@ _ICONS = {
 def format_plan(plan: Plan) -> str:
     lines = [f"Objetivo: {plan.goal}", f"Passos: {len(plan.steps)}"]
     for index, step in enumerate(plan.steps, start=1):
-        target = step.path or step.url or step.value or step.message or ""
-        if isinstance(target, (dict, list)):
-            target = "<dinamico>"
+        if step.action == ActionType.DESKTOP_ACTION and step.desktop_action is not None:
+            parts = [step.desktop_action.value]
+            if step.window_title:
+                parts.append(step.window_title)
+            if step.control_name:
+                parts.append(step.control_name)
+            target = " ".join(parts)
+        else:
+            target = step.path or step.url or step.value or step.message or ""
+            if isinstance(target, (dict, list)):
+                target = "<dinamico>"
         target_text = f" -> {str(target)[:80]}" if target else ""
         lines.append(f"  {index}. [{step.action.value}] {step.id or ''}{target_text}".rstrip())
     return "\n".join(lines)
