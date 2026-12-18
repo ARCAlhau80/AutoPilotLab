@@ -1,0 +1,23 @@
+{
+  "goal": "Gerar resumo em Markdown a partir de data/notas.txt e avisar conclusao",
+  "steps": [
+    {
+      "id": "read_links",
+      "action": "doc_read",
+      "path": "data/notas.txt"
+    },
+    {
+      "id": "write_resumo",
+      "action": "doc_write",
+      "path": "data/resumo.md",
+      "mode": "overwrite",
+      "value": "Links encontrados:\n{{read_links.targets}}"
+    },
+    {
+      "id": "notify",
+      "action": "desktop_notify_or_open",
+      "path": "data/resumo.md",
+      "message": "Automacao concluida: data/resumo.md gerado."
+    }
+  ]
+}

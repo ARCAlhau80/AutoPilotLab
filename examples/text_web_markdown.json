@@ -1,0 +1,23 @@
+{
+  "goal": "Extrair os links de data/notas.txt, visitar cada pagina e salvar um resumo em data/resumo.md",
+  "steps": [
+    {
+      "id": "read_links",
+      "action": "doc_read",
+      "path": "data/notas.txt"
+    },
+    {
+      "id": "fetch_titles",
+      "action": "web_extract",
+      "url": "{{read_links.targets}}",
+      "extract": "title"
+    },
+    {
+      "id": "write_resumo",
+      "action": "doc_write",
+      "path": "data/resumo.md",
+      "mode": "overwrite",
+      "value": "{{fetch_titles.results}}"
+    }
+  ]
+}

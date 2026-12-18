@@ -1,0 +1,4 @@
+Links de exemplo para a aula:
+https://example.com
+https://www.python.org
+https://github.com

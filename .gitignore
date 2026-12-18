@@ -1,0 +1,36 @@
+﻿# Segredos — nunca commitar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Estado local do workflow/grafo (pode conter caminhos e dados locais)
+workflow-graph/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Node/Playwright
+node_modules/
+playwright-report/
+test-results/
+
+# OS/IDE
+.DS_Store
+Thumbs.db

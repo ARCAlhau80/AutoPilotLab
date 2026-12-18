@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autopilotlab"
+version = "0.2.0"
+description = "Automacao RPA hibrida educacional: documentos multi-formato, Playwright, PyAutoGUI e LLM OpenAI-compatible."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "AutoPilotLab contributors" }]
+dependencies = [
+  "fastapi==0.116.1",
+  "uvicorn[standard]==0.35.0",
+  "pydantic==2.11.0",
+  "httpx==0.28.1",
+  "openpyxl==3.1.5",
+  "pypdf==7.4.1",
+  "playwright==1.58.0",
+  "pyautogui==0.9.54",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.5"]
+
+[project.scripts]
+autopilotlab = "autopilotlab.cli:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

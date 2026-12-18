@@ -1,0 +1,10 @@
+{
+    "servers": {
+        "iagents-knowledge-hub": {
+            "type": "stdio",
+            "command": "node",
+            "args": ["../IAgentsFactory/tools/mcp-knowledge-hub/server.js"],
+            "env": {}
+        }
+    }
+}

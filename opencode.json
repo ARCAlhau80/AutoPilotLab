@@ -1,0 +1,74 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "skills": {
+    "paths": [".agents/skills"]
+  },
+  "references": {
+    "docs": {
+      "path": "docs",
+      "description": "AutoPilotLab architecture, decisions and manuals"
+    }
+  },
+  "provider": {
+    "openrouter": {
+      "options": {
+        "apiKey": "{env:OPENROUTER_API_KEY}",
+        "baseURL": "https://openrouter.ai/api/v1"
+      }
+    },
+    "opencloud": {
+      "options": {
+        "apiKey": "{env:OPENCLOUD_API_KEY}",
+        "baseURL": "https://api.opencloud.ai/v1"
+      }
+    },
+    "google": {
+      "options": {
+        "apiKey": "{env:GOOGLE_API_KEY}",
+        "baseURL": "https://generativelanguage.googleapis.com/v1beta"
+      }
+    }
+  },
+  "mcp": {
+    "mcp-graph": {
+      "type": "local",
+      "command": ["npx", "-y", "@mcp-graph-workflow/mcp-graph@13.27.0"],
+      "environment": {
+        "MCP_GRAPH_DB_PATH": "workflow-graph/graph.db",
+        "MCP_GRAPH_PROJECT_NAME": "AutoPilotLab",
+        "NODE_ENV": "production"
+      },
+      "enabled": true
+    },
+    "knowledge-hub": {
+      "type": "local",
+      "command": ["node", "../IAgentsFactory/tools/mcp-knowledge-hub/server.js"],
+      "environment": {
+        "IAGENTSFACTORY_DB_PATH": "~/.iagents-factory/knowledge.db"
+      },
+      "enabled": true
+    },
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "@playwright/mcp@0.0.83"],
+      "enabled": true
+    },
+    "context7": {
+      "type": "local",
+      "command": ["npx", "-y", "@upstash/context7-mcp@4.3.0"],
+      "enabled": true
+    },
+    "browser-use": {
+      "type": "local",
+      "command": ["uvx", "browser-use-mcp@0.1.4"],
+      "enabled": false
+    },
+    "rea": {
+      "type": "local",
+      "command": ["npx", "-y", "rea-agents@6.4.0", "mcp"],
+      "enabled": false
+    }
+  }
+}
+

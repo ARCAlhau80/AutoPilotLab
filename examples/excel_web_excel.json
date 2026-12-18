@@ -1,0 +1,29 @@
+{
+  "goal": "Ler URLs da coluna A da aba Links, visitar cada uma e gravar os titulos na coluna B",
+  "steps": [
+    {
+      "id": "read_links",
+      "action": "doc_read",
+      "path": "data/links.xlsx",
+      "sheet": "Links",
+      "column": "A",
+      "start_row": 2
+    },
+    {
+      "id": "fetch_titles",
+      "action": "web_extract",
+      "url": "{{read_links.targets}}",
+      "extract": "title"
+    },
+    {
+      "id": "write_titles",
+      "action": "doc_write",
+      "path": "data/links.xlsx",
+      "mode": "column_update",
+      "sheet": "Links",
+      "column": "B",
+      "start_row": 2,
+      "value": "{{fetch_titles.values}}"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "goal": "Ler os dominios citados em data/relatorio.pdf, consultar o titulo de cada site e exportar para data/resultado.csv",
+  "steps": [
+    {
+      "id": "read_domains",
+      "action": "doc_read",
+      "path": "data/relatorio.pdf"
+    },
+    {
+      "id": "fetch_titles",
+      "action": "web_extract",
+      "url": "{{read_domains.targets}}",
+      "extract": "title"
+    },
+    {
+      "id": "write_csv",
+      "action": "doc_write",
+      "path": "data/resultado.csv",
+      "mode": "overwrite",
+      "value": "{{fetch_titles.results}}"
+    }
+  ]
+}

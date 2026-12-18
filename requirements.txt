@@ -1,0 +1,16 @@
+﻿# Core da API/CLI
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+pydantic==2.11.0
+httpx==0.28.1
+
+# Documentos multi-formato
+openpyxl==3.1.5
+pypdf==7.4.1
+
+# Automacao web/desktop (importadas sob demanda)
+playwright==1.58.0
+pyautogui==0.9.54
+
+# Testes
+pytest==8.3.5

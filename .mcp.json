@@ -1,0 +1,12 @@
+﻿{
+  "mcpServers": {
+    "mcp-graph": {
+      "command": "npx",
+      "args": ["-y", "@mcp-graph-workflow/mcp-graph"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    }
+  }
+}
