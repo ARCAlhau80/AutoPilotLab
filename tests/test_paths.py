@@ -25,12 +25,25 @@ def test_resolve_relative_path(tmp_path: Path) -> None:
 
 def test_reject_absolute_path(tmp_path: Path) -> None:
     with pytest.raises(WorkspacePathError):
-        resolve_workspace_path(tmp_path, r"C:\Windows\win.ini")
-    with pytest.raises(WorkspacePathError):
-        resolve_workspace_path(tmp_path, "/etc/passwd")
+        resolve_workspace_path(tmp_path, str(tmp_path / "absolute.txt"))
+    if os.name == "nt":
+        with pytest.raises(WorkspacePathError):
+            resolve_workspace_path(tmp_path, r"C:\Windows\win.ini")
+        with pytest.raises(WorkspacePathError):
+            resolve_workspace_path(tmp_path, r"\\servidor\share\arquivo.txt")
+    else:
+        with pytest.raises(WorkspacePathError):
+            resolve_workspace_path(tmp_path, "/etc/passwd")
 
 
-@pytest.mark.parametrize("raw", ["../secret.txt", "data/../../secret.txt", "..\\secret.txt", ".", ""])
+def _traversal_cases() -> list[str]:
+    cases = ["../secret.txt", "data/../../secret.txt", ".", ""]
+    if os.name == "nt":
+        cases.append(r"..\secret.txt")
+    return cases
+
+
+@pytest.mark.parametrize("raw", _traversal_cases())
 def test_reject_traversal_and_empty(tmp_path: Path, raw: str) -> None:
     with pytest.raises(WorkspacePathError):
         resolve_workspace_path(tmp_path, raw)
